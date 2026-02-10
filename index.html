@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portería Premium - Control de Acceso</title>
+    <style>
+        :root {
+            --fuente_principal: system-ui, -apple-system, sans-serif;
+            --primario: #0070f3;
+            --acento: #00ff88;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #050505;
+            background-image: radial-gradient(circle at top right, #1a1a2e, transparent);
+            color: #ffffff;
+            font-family: var(--fuente_principal);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            min-height: 100vh;
+            padding-bottom: 140px;
+        }
+
+        /* Bloque Header */
+        .header__contenedor {
+            padding: 1.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header__titulo {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #e0e0e0;
+            text-transform: uppercase;
+        }
+
+        .header__boton_actualizar {
+            background: rgba(0, 112, 243, 0.2);
+            border: 1px solid var(--primario);
+            color: var(--primario);
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+
+        .header__boton_actualizar:active {
+            transform: scale(0.95);
+        }
+
+        /* Bloque Estadísticas */
+        .stats__grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .stats__item {
+            background: #0a0a0a;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stats__numero {
+            display: block;
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .stats__numero_faltan {
+            color: #00c2ff;
+        }
+
+        .stats__numero_llegaron {
+            color: var(--acento);
+        }
+
+        .stats__etiqueta {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #666;
+        }
+
+        /* Bloque Controles */
+        .main__seccion {
+            padding: 0 1rem;
+        }
+
+        .controles__flex {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .boton__accion {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s ease, background 0.3s ease;
+        }
+
+        .boton__accion_informe {
+            background: transparent;
+            color: #fff;
+        }
+
+        .boton__accion_invitado {
+            background: #0044cc;
+            color: #fff;
+            border-color: #0055ff;
+        }
+
+        .boton__accion_confirmar {
+            background: #28a745;
+            color: #fff;
+            border-color: #34ce57;
+        }
+
+        /* Barra de Progreso */
+        .progreso__wrapper {
+            width: 90%;
+            margin: 0 auto 1rem auto;
+            /* Separación del input */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .progreso__texto {
+            font-size: 0.7rem;
+            color: var(--acento);
+            margin-bottom: 6px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .progreso__track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progreso__relleno {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primario), var(--acento));
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        /* Buscador - Sticky al tocar */
+        .buscador__contenedor {
+            background: linear-gradient(135deg, rgba(255, 170, 0, 0.1), rgba(255, 80, 0, 0.1));
+            padding: 1.2rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 165, 0, 0.2);
+            margin-bottom: 1rem;
+            position: sticky;
+            top: 0.5rem;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .buscador__contenedor:focus-within {
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(15px);
+            border-color: var(--primario);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .buscador__input {
+            width: 100%;
+            background: #fff;
+            border: none;
+            padding: 1rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            color: #333;
+            outline: none;
+        }
+
+        /* Botón dinámico de volver */
+        .buscador__btn_reset {
+            display: none;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            color: #aaa;
+            padding: 0.6rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            cursor: pointer;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Lista */
+        .lista__titulo_seccion {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #aaa;
+            text-transform: uppercase;
+            border-radius: 4px;
+            margin-bottom: 0.8rem;
+        }
+
+        .tarjeta__invitado {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.4s ease, border-color 0.3s ease;
+        }
+
+        .tarjeta__invitado:active {
+            transform: scale(0.98);
+        }
+
+        .tarjeta__invitado_resaltado {
+            background: rgba(0, 255, 136, 0.2) !important;
+            border-color: var(--acento) !important;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+            transform: scale(1.02);
+        }
+
+        .tarjeta__nombre {
+            font-weight: 500;
+            color: #eee;
+        }
+
+        .boton__estado {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: none;
+            pointer-events: none;
+        }
+
+        .boton__estado_llegó {
+            background: #28a745;
+            color: white;
+        }
+
+        .boton__estado_pendiente {
+            background: transparent;
+            border: 1px solid #ff7700;
+            color: #ff7700;
+        }
+
+        /* Banner Voz */
+        .voz__resultados_banner {
+            display: none;
+            background: rgba(0, 112, 243, 0.1);
+            border: 1px solid rgba(0, 112, 243, 0.3);
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .voz__resultados_texto {
+            font-size: 0.8rem;
+            color: #00c2ff;
+        }
+
+        .voz__btn_volver {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+
+        /* MODALES Y LIGHTBOX */
+        .modal__overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal__overlay_visible {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal__contenido {
+            background: #0a0a0a;
+            width: 85%;
+            max-width: 380px;
+            padding: 2rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            transform: translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal__overlay_visible .modal__contenido {
+            transform: translateY(0);
+        }
+
+        .modal__mesa {
+            color: #00c2ff;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .modal__nombre {
+            color: #fff;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            display: block;
+        }
+
+        /* Mensaje Toast Actualización */
+        .toast__contenedor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+
+        .toast__mensaje {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            padding: 1rem 2.5rem;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        .toast__mensaje_visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Barra Voz Fixed */
+        .voz__barra_fixed {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 10, 10, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 500;
+        }
+
+        .voz__boton {
+            background: linear-gradient(135deg, var(--primario), #00c2ff);
+            border: none;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0, 112, 243, 0.4);
+            transition: transform 0.2s ease;
+        }
+
+        .voz__boton:active {
+            transform: scale(0.9);
+        }
+
+        .voz__animacion {
+            display: none;
+            height: 20px;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+
+        .voz__onda {
+            width: 4px;
+            height: 100%;
+            background: var(--acento);
+            border-radius: 4px;
+            animation: voz_pulso 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes voz_pulso {
+            0% {
+                height: 4px;
+            }
+
+            100% {
+                height: 20px;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .visible {
+            display: flex;
+        }
+
+        /* Ajuste para que el scroll al volver no quede debajo del buscador sticky */
+        #inicio_lista {
+            scroll-margin-top: 6rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header__contenedor">
+        <h1 class="header__titulo">Control de Portería</h1>
+        <button class="header__boton_actualizar" id="btn_actualizar">ACTUALIZAR</button>
+    </header>
+
+    <div class="stats__grid">
+        <div class="stats__item">
+            <span class="stats__numero stats__numero_faltan" id="stats_faltan">0</span>
+            <span class="stats__etiqueta">Faltan</span>
+        </div>
+        <div class="stats__item">
+            <span class="stats__numero stats__numero_llegaron" id="stats_llegaron">0</span>
+            <span class="stats__etiqueta">Llegaron</span>
+        </div>
+    </div>
+
+    <main class="main__seccion">
+        <div class="controles__flex">
+            <button class="boton__accion boton__accion_informe">Descargar informe</button>
+            <button class="boton__accion boton__accion_invitado" id="btn_abrir_modal">Agregar invitado</button>
+        </div>
+
+        <!-- Barra de Progreso -->
+        <div class="progreso__wrapper">
+            <span class="progreso__texto" id="texto_progreso">0% Completado</span>
+            <div class="progreso__track">
+                <div class="progreso__relleno" id="barra_progreso"></div>
+            </div>
+        </div>
+
+        <div class="buscador__contenedor" id="contenedor_buscador">
+            <input type="text" class="buscador__input" id="input_busqueda" placeholder="Buscar invitado o mesa...">
+        </div>
+
+        <!-- Botón para volver a la lista completa cuando hay búsqueda -->
+        <button class="buscador__btn_reset" id="btn_volver_lista_manual">← Volver a lista completa</button>
+
+        <div class="voz__resultados_banner" id="banner_voz">
+            <span class="voz__resultados_texto" id="texto_busqueda_voz"></span>
+            <button class="voz__btn_volver" id="btn_limpiar_voz">Volver a lista</button>
+        </div>
+
+        <!-- Punto de anclaje para el scroll al volver -->
+        <div id="inicio_lista"></div>
+        <section id="lista_contenedor"></section>
+    </main>
+
+    <!-- Modal Agregar -->
+    <div class="modal__overlay" id="modal_agregar">
+        <div class="modal__contenido">
+            <span class="modal__mesa">Nueva Entrada</span>
+            <h2 class="modal__nombre" style="font-size: 1.1rem">Registrar Nombre</h2>
+            <input type="text" id="nombre_nuevo" class="buscador__input" placeholder="Escriba aquí..."
+                style="margin-bottom: 1.5rem; background: #1a1a1a; color: #fff; border: 1px solid #333;">
+            <div class="controles__flex">
+                <button class="boton__accion boton__accion_informe" id="btn_cerrar_modal">Cancelar</button>
+                <button class="boton__accion boton__accion_invitado" id="btn_guardar_invitado">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX CONFIRMACIÓN INGRESO -->
+    <div class="modal__overlay" id="lightbox_confirmar">
+        <div class="modal__contenido">
+            <span class="modal__mesa" id="lb_mesa">Mesa X</span>
+            <span class="modal__nombre" id="lb_nombre">Nombre del Invitado</span>
+            <div class="controles__flex" style="flex-direction: column; gap: 0.8rem;">
+                <button class="boton__accion boton__accion_confirmar" id="lb_btn_confirmar"
+                    style="width: 100%; padding: 1.2rem;">Ingresar invitado</button>
+                <button class="boton__accion boton__accion_informe" id="lb_btn_cancelar"
+                    style="width: 100%; border: none; color: #666;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Actualización -->
+    <div class="toast__contenedor">
+        <div class="toast__mensaje" id="mensaje_actualizado">Lista actualizada</div>
+    </div>
+
+    <!-- Barra Voz -->
+    <div class="voz__barra_fixed">
+        <div class="voz__animacion" id="voz_animacion">
+            <div class="voz__onda"></div>
+            <div class="voz__onda" style="animation-delay: 0.2s"></div>
+            <div class="voz__onda" style="animation-delay: 0.4s"></div>
+            <div class="voz__onda" style="animation-delay: 0.1s"></div>
+        </div>
+        <button class="voz__boton" id="btn_voz">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round" style="color: white;">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+        </button>
+        <span
+            style="font-size: 0.7rem; color: #555; margin-top: 8px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;">Hable
+            ahora</span>
+    </div>
+
+    <script>
+        let invitados = [
+            { id: 1, nombre: 'Miguel Ramos', seccion: 'Portería', llego: true },
+            { id: 2, nombre: 'Luis Ponce', seccion: 'Mesa 1', llego: true },
+            { id: 3, nombre: 'Noelia Fuenzalida', seccion: 'Mesa 2', llego: false },
+            { id: 4, nombre: 'Carlos Ponce', seccion: 'Mesa 1', llego: false },
+            { id: 5, nombre: 'Elena Rodriguez', seccion: 'Portería', llego: false }
+        ];
+
+        let invitadoSeleccionadoId = null;
+
+        const listaContenedor = document.getElementById('lista_contenedor');
+        const inputBusqueda = document.getElementById('input_busqueda');
+        const btnVolverLista = document.getElementById('btn_volver_lista_manual');
+        const statsFaltan = document.getElementById('stats_faltan');
+        const statsLlegaron = document.getElementById('stats_llegaron');
+        const bannerVoz = document.getElementById('banner_voz');
+
+        // Elementos Progreso y Toast
+        const barraProgreso = document.getElementById('barra_progreso');
+        const textoProgreso = document.getElementById('texto_progreso');
+        const mensajeActualizado = document.getElementById('mensaje_actualizado');
+        const btnActualizar = document.getElementById('btn_actualizar');
+
+        const modalAgregar = document.getElementById('modal_agregar');
+        const lbConfirmar = document.getElementById('lightbox_confirmar');
+        const lbMesa = document.getElementById('lb_mesa');
+        const lbNombre = document.getElementById('lb_nombre');
+
+        function renderizar() {
+            const query = inputBusqueda.value.toLowerCase().trim();
+            listaContenedor.innerHTML = '';
+
+            // Mostrar/Ocultar botón de volver si hay búsqueda
+            if (query.length > 0) {
+                btnVolverLista.style.display = 'block';
+            } else {
+                btnVolverLista.style.display = 'none';
+            }
+
+            const secciones = [...new Set(invitados.map(inv => inv.seccion))];
+
+            secciones.forEach(sec => {
+                const filtrados = invitados.filter(inv =>
+                    inv.seccion === sec && inv.nombre.toLowerCase().includes(query)
+                );
+
+                if (filtrados.length > 0) {
+                    const grupo = document.createElement('div');
+                    grupo.style.marginBottom = '1.5rem';
+                    grupo.innerHTML = `<div class="lista__titulo_seccion">${sec}</div>`;
+
+                    filtrados.forEach(inv => {
+                        const tarjeta = document.createElement('div');
+                        tarjeta.className = 'tarjeta__invitado';
+                        tarjeta.id = `invitado_${inv.id}`;
+                        tarjeta.onclick = () => abrirConfirmacion(inv);
+                        tarjeta.innerHTML = `
+                            <span class="tarjeta__nombre">${inv.nombre}</span>
+                            <button class="boton__estado ${inv.llego ? 'boton__estado_llegó' : 'boton__estado_pendiente'}">
+                                ${inv.llego ? 'Llegó' : '¿Ya llegó?'}
+                            </button>
+                        `;
+                        grupo.appendChild(tarjeta);
+                    });
+                    listaContenedor.appendChild(grupo);
+                }
+            });
+            actualizarStats();
+        }
+
+        function abrirConfirmacion(invitado) {
+            if (invitado.llego) return;
+            invitadoSeleccionadoId = invitado.id;
+            lbMesa.textContent = invitado.seccion;
+            lbNombre.textContent = invitado.nombre;
+            lbConfirmar.classList.add('modal__overlay_visible');
+        }
+
+        function cerrarConfirmacion() {
+            lbConfirmar.classList.remove('modal__overlay_visible');
+            invitadoSeleccionadoId = null;
+        }
+
+        function confirmarIngreso() {
+            const idParaResaltar = invitadoSeleccionadoId;
+            const idx = invitados.findIndex(i => i.id === idParaResaltar);
+
+            if (idx !== -1) {
+                invitados[idx].llego = true;
+                cerrarConfirmacion();
+
+                // Limpiar busqueda para ver toda la lista con el resaltado
+                inputBusqueda.value = '';
+                bannerVoz.style.display = 'none';
+                renderizar();
+
+                // Scroll y Resaltado
+                setTimeout(() => {
+                    const elemento = document.getElementById(`invitado_${idParaResaltar}`);
+                    if (elemento) {
+                        elemento.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        elemento.classList.add('tarjeta__invitado_resaltado');
+
+                        setTimeout(() => {
+                            elemento.classList.remove('tarjeta__invitado_resaltado');
+                        }, 1500);
+                    }
+                }, 100);
+            }
+        }
+
+        function actualizarStats() {
+            const total = invitados.length;
+            const llegaron = invitados.filter(i => i.llego).length;
+            const faltan = total - llegaron;
+
+            statsFaltan.textContent = faltan;
+            statsLlegaron.textContent = llegaron;
+
+            // Actualizar Barra de Progreso
+            const porcentaje = total === 0 ? 0 : Math.round((llegaron / total) * 100);
+            barraProgreso.style.width = `${porcentaje}%`;
+            textoProgreso.textContent = `${porcentaje}% Completado`;
+        }
+
+        function limpiarBusquedaYVolver() {
+            inputBusqueda.value = '';
+            bannerVoz.style.display = 'none';
+            renderizar();
+
+            // Scroll suave directamente al inicio de la lista, saltando encabezado
+            setTimeout(() => {
+                document.getElementById('inicio_lista').scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 50);
+        }
+
+        // Lógica botón Actualizar (Toast)
+        btnActualizar.onclick = () => {
+            const originalText = btnActualizar.textContent;
+            btnActualizar.textContent = "...";
+
+            // Simular petición
+            setTimeout(() => {
+                btnActualizar.textContent = originalText;
+                // Mostrar toast
+                mensajeActualizado.classList.add('toast__mensaje_visible');
+                // Ocultar toast después de 2s
+                setTimeout(() => {
+                    mensajeActualizado.classList.remove('toast__mensaje_visible');
+                }, 2000);
+            }, 600);
+        };
+
+        // Eventos
+        document.getElementById('btn_abrir_modal').onclick = () => modalAgregar.classList.add('modal__overlay_visible');
+        document.getElementById('btn_cerrar_modal').onclick = () => modalAgregar.classList.remove('modal__overlay_visible');
+
+        document.getElementById('btn_guardar_invitado').onclick = () => {
+            const n = document.getElementById('nombre_nuevo').value;
+            if (n) {
+                const nuevoId = Date.now();
+                invitados.push({ id: nuevoId, nombre: n, seccion: 'Agregados', llego: false });
+                document.getElementById('nombre_nuevo').value = '';
+                modalAgregar.classList.remove('modal__overlay_visible');
+                limpiarBusquedaYVolver();
+
+                setTimeout(() => {
+                    const el = document.getElementById(`invitado_${nuevoId}`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.classList.add('tarjeta__invitado_resaltado');
+                        setTimeout(() => el.classList.remove('tarjeta__invitado_resaltado'), 1500);
+                    }
+                }, 150);
+            }
+        };
+
+        document.getElementById('lb_btn_cancelar').onclick = cerrarConfirmacion;
+        document.getElementById('lb_btn_confirmar').onclick = confirmarIngreso;
+
+        inputBusqueda.addEventListener('input', () => {
+            bannerVoz.style.display = 'none';
+            renderizar();
+        });
+
+        // Asegurar que al hacer foco el input suba suavemente
+        inputBusqueda.addEventListener('focus', () => {
+            document.getElementById('contenedor_buscador').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Eventos para volver a la lista (limpiar filtros)
+        document.getElementById('btn_limpiar_voz').onclick = limpiarBusquedaYVolver;
+        btnVolverLista.onclick = limpiarBusquedaYVolver;
+
+        // Reconocimiento de Voz
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (Recognition) {
+            const rec = new Recognition();
+            rec.lang = 'es-ES';
+            const btnVoz = document.getElementById('btn_voz');
+            const anim = document.getElementById('voz_animacion');
+
+            btnVoz.onclick = () => {
+                rec.start();
+                anim.classList.add('visible');
+            };
+
+            rec.onresult = (e) => {
+                const transcript = e.results[0][0].transcript.toLowerCase();
+                inputBusqueda.value = transcript;
+                renderizar();
+                bannerVoz.style.display = 'flex';
+                document.getElementById('texto_busqueda_voz').textContent = `Voz: "${transcript}"`;
+                // Al buscar por voz también subimos el buscador
+                document.getElementById('contenedor_buscador').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+
+            rec.onend = () => anim.classList.remove('visible');
+        }
+
+        window.onload = renderizar;
+    </script>
+</body>
+
+</html>
